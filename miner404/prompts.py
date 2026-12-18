@@ -33,9 +33,9 @@ Y is up and the object keeps its real orientation: it stands on its base as it d
 axis so the side the photo shows faces +Z, with the same left-right direction. Keep a lean or diagonal only when the
 object itself lies, leans or runs diagonally in the photo; never tilt or rotate the whole object to copy the photo's
 camera angle, because the judge's cameras are fixed.
-- A long object shown from the side (car, boat, train, shoe, knife, animal in profile) runs along X, not toward the
+- A long object shown from the side runs along X, not toward the
   camera.
-- A thin flat object shown face-on (plate, tray, clock, sign, coin, book cover) turns that face toward +Z.
+- A thin flat object shown face-on turns that face toward +Z.
 - An object whose height is under half its width or depth is tilted 15 degrees toward the cameras automatically, except
   a long thin one (narrow side under a quarter of its long side), which stays level. Do not add or correct that tilt.
 - Scale only uniformly: set each part's proportions in its own geometry, never with a non-uniform scale on the whole
@@ -45,24 +45,23 @@ _GUIDANCE_CHAIN = """## How to build it
 
 - Reconstruct only the main object; ignore background, ground, shadows and reflections.
 - Match the silhouette and proportions first (estimate each part relative to the largest dimension), then
-  reproduce counts of repeated features exactly (legs, spokes, ribs, buttons, numerals, windows...).
-- Be thorough: a complete module is usually 6,000 to 8,000 tokens of code. Spend that on what the photo shows: every
+  reproduce counts of repeated features exactly.
+- Reconstruct every visible feature in the photo, including each
   distinct part, accurate profiles, bevels, rims, seams, handles, holes, feet, and printed patterns or labels (a small
   DataTexture on the right face). Use helper functions and loops, so the length goes into detail and not repetition.
 - Copy the details a viewer would name first: visible text and logos letter by letter, rows of stones, chain links,
   foot caps, zippers, mesh and weave, and the colors of parts seen through windows.
 - Match colors from the image as hex values, keeping their hue and saturation; do not wash them out. Between two
   shades, take the deeper one in the bright light, but avoid near-black: use at least about #2a2a2a for black parts.
-- Metals: metalness about 0.5-0.6, low roughness and a light base color (silver around #c0c0c0, gold around #d4a64a).
-  Silver at metalness 1.0 is about a tenth darker than at 0.6.
+- Metals: metalness about 0.5-0.6, low roughness and a light base color.
 - Glass and clear plastic: transparent: true with opacity 0.35-0.6, a visible tint and visible rims, so the object
   stays visible on a white background.
 - Use smooth, well-tessellated forms for organic shapes (LatheGeometry profiles, scaled spheres, CapsuleGeometry,
   TubeGeometry along CatmullRomCurve3, ExtrudeGeometry with bevels) and crisp primitives for hard surfaces. Lathe and
   Shape points are THREE.Vector2; tube paths use THREE.Vector3.
-- Openings (cups, bowls, pots, tubes) need real wall thickness: a lathe profile that walks up the outside, across the
+- Openings need real wall thickness: a lathe profile that walks up the outside, across the
   rim and back down the inside, or Shape holes for extrusions. A dark patch is not a hole.
-- Thin parts (wires, rods, frames, straps) need a visible thickness of at least about 1% of the object's size.
+- Thin parts need a visible thickness of at least about 1% of the object's size.
 - Wheels turn with their axle: on a vehicle shown from the side (axles along Z), tori keep their default orientation
   and cylinders need rotation.x = Math.PI / 2; on a vehicle facing +Z (axles along X), tori need
   rotation.y = Math.PI / 2 and cylinders rotation.z = Math.PI / 2.
@@ -70,7 +69,7 @@ _GUIDANCE_CHAIN = """## How to build it
   materials, use InstancedMesh for repeats, and keep each DataTexture at most 512x512. Per-pixel texture loops stay
   cheap: use at most 256x256 when each pixel does more than a few operations, no Math.exp or Math.pow and no nested
   blending loops per pixel, and precompute curves and noise into small tables. Geometry with a map needs UVs.
-- Never put a unary minus or plus directly before ** (-x ** 2 is a syntax error); write -(x ** 2).
+- Parenthesize exponentiation before applying a unary minus or plus.
 - Fully deterministic code only."""
 
 GENERATE_CHAIN = "\n\n".join([
@@ -81,7 +80,7 @@ GENERATE_CHAIN = "\n\n".join([
     _GUIDANCE_CHAIN,
 ])
 
-# System text for a photo that shows a long thin object slanting across it (chosen by photo.slanted_long_object, no calls).
+
 _SLANT_ANCHOR = "- Scale only uniformly:"
 _SLANT = ("- A long thin object that itself runs diagonally across the photo (a utensil, tool, rod, tube or handheld device)\n"
           "  keeps the slant the photo shows. Build it along X as above, then turn the whole object about the Z axis by the\n"
@@ -122,28 +121,17 @@ code), then exactly one ```javascript fenced code block with the complete improv
 Current module:
 {source}"""
 
-# rounds 3 and 5, every photo: what to fix first after pose and proportions, and the details most often left out
 PLAYBOOK = (
-    '\n\nAfter pose and proportions (points 1 and 2 above), the differences from the photo that cost the '
-    'most, measured on recorded judge decisions. Use them to choose what to fix now:\n'
-    '- First: something replaced by a different thing: a part of another shape (round for oval, a '
-    'straight bar for a ring, flat for domed), a plain face where the photo has a pattern or engraving, a '
-    'different motif or item. Rebuild it as the photo has it.\n'
-    '- Next: anything of the object that the photo shows and the model lacks: a whole part or a small '
-    'detail. A missing detail costs as much as a missing part.\n'
-    '- Next: anything simplified: a pattern, print, grain or relief reduced to a flat color; a part '
-    "thinner, shorter or smaller than in the photo. Give it the photo's detail and its photo size, not "
-    'more.\n'
-    "- Last: a part whose hue or lightness is not the photo's. Correct that part's color only, with no "
-    'more shine or metal than the photo shows.\n'
-    'What models most often leave out, from the same decisions. Look for each kind in the photo and build '
-    'every one it shows, where the photo has it:\n'
-    "- lettering, logos, labels and brand marks, with the photo's own characters and shapes;\n"
-    '- small fittings: rivets, buttons, clasps, clips, seams, cords, bows, spouts;\n'
-    '- surface relief and texture: embossing, carving, embroidery, stitching, a brushed or woven finish, '
-    'spots and wear;\n'
-    '- where a part sits: left or right, front or back, inside or outside, and what it is next to.\n'
-    'Add no part, mark or lettering that the photo does not show.')
+    "\n\nWhat matters most when the model is compared with the photo, as found on renders like these. Use it to choose "
+    "what to fix now:\n"
+    "- Biggest gain: put each key part where the photo has it and at the photo's angle. A part shifted by 3% of the "
+    "object's size or tilted 10 degrees is already a clear loss, so move and turn parts boldly until they line up with "
+    "the photo.\n"
+    "- Next: give a key part its photo size when it is plainly off. 15% is visible, and too big is worse than too small.\n"
+    "- Losses to avoid: a part the photo does not show (worse than leaving one out), deleting a part the photo has, a "
+    "simplified pattern or print, a shifted hue, a washed-out color, a changed lightness, more shine or metal than the "
+    "photo.\n"
+    "- No effect: parts under about 2% of the object's size.")
 
 REWRITE_FOCUS = {
     "": "",
@@ -214,14 +202,14 @@ Module:
 
 
 def speed_repair(loops: list[tuple[str | None, int]], source: str) -> str:
-    """The speed repair's request text: the heaviest pixel loops (function name, pixels per run of generate()) and the
-    module."""
+
+
     lines = [f"- the loop in {name or 'the main function'}: about {pixels:,} pixel passes" for name, pixels in loops]
     return SPEED_REPAIR.format(loops="\n".join(lines) if lines else "- (see the texture functions)", source=source)
 
 
 def vertex_repair(count: int, limit: int, goal: int, source: str) -> str:
-    """The vertex repair's request text: the counted vertices, the cap, the count to reach and the share to cut."""
+
     return VERTEX_REPAIR.format(count=count, limit=limit, goal=goal, cut=(100 * (count - goal) + count - 1) // count,
                                 source=source)
 
@@ -309,8 +297,8 @@ code), then edits to the current module, not a new module, as one or more blocks
 >>>>>>> REPLACE
 Copy the SEARCH lines character for character, with their indentation, and take enough of them that they occur only
 once in the module. Blocks are applied one after another. An empty replacement deletes the lines. To add code, put the
-line just before it in SEARCH and repeat that line at the top of the replacement. If most of the module has to change
-(for example the whole pose or the overall proportions), return the complete module in exactly one ```javascript fenced
+line just before it in SEARCH and repeat that line at the top of the replacement. If most of the module has to change,
+return the complete module in exactly one ```javascript fenced
 code block instead of blocks.''')
 assert REWRITE_PATCH != REWRITE
 _RETURN_ONLY = "Return only the JavaScript module: no Markdown fences, no explanation."
@@ -369,7 +357,7 @@ JUDGE_SYSTEM = ("You are a specialized 3D model evaluation system.\nAnalyze visu
 JUDGE_USER = ("You see two 3D models rendered from {angle_desc}.\nThe reference image shows the target object.\n\n"
               "Which model is a more faithful 3D reproduction of the reference?\n\nPenalty 0-10:\n0 = Perfect match to reference\n"
               "3 = Minor issues (slight shape differences, missing small details)\n5 = Moderate issues (wrong style, significant details missing)\n"
-              "7 = Major issues (wrong category but related, e.g. chair vs stool)\n10 = Completely wrong object\n\n"
+              "7 = Major issues (wrong category but related)\n10 = Completely wrong object\n\n"
               'Output: {{"penalty_1": <0-10>, "penalty_2": <0-10>, "issues": "<brief>"}}')
 
 
@@ -419,7 +407,7 @@ TR_USER = ("List every piece of visible text, number, logo lettering, label or m
            "exactly as printed, letter by letter, even if the spelling looks unusual or the words are not real; do not correct, "
            "complete or translate it. For each item give: text (exact), where (which part and which face of the object), colour "
            "(of the letters and of what is behind them), style (serif, sans, script, bold, engraved, embossed, printed ...), and "
-           "size (letter height relative to that part, for example 'about one tenth of the label height'). Leave out text that is "
+           "size (letter height relative to that part). Leave out text that is "
            "not on the object. Return an empty list when there is none.")
 
 
@@ -447,58 +435,10 @@ def tr_schema() -> dict:
         "type": "object", "additionalProperties": False, "required": ["texts"],
         "properties": {"texts": {"type": "array", "items": item}}}}}
 
-# port_dg: sent only with a re-sent draft after every draft failed (globe stem 12-12)
+
 DRAFT_GUARD = ("Keep the module compact and finish it: never type out long lists of coordinates, outlines or data "
                "(map or coastline outlines, contours, point clouds, glyph paths, pixel tables). Build such patterns "
                "from a few procedural curves, loops, noise or a short table of at most about 30 points.")
 
-# mtg (port_mtg.py): the materials focus with the metal/glass/white sentence, used only when the photo's outline mask fails
-REWRITE_FOCUS["materials_m"] = REWRITE_FOCUS["materials"].replace(
-    " Keep the geometry as it is.",
-    " Metal, glass and white or very light parts must stay readable against a plain light background: polished metal shows "
-    "distinct light and dark reflection bands, not a flat grey; clear glass stays see-through, with thin darker tinted edges "
-    "and rims where the photo shows them; white parts keep soft shading and a visible edge line where two parts meet. "
-    "Keep the geometry as it is.", 1)
-assert REWRITE_FOCUS["materials_m"] != REWRITE_FOCUS["materials"]
 
-# skc (port_skc.py, user order 12-13): round-1 focus that fixes the shape and keeps/fixes colours
 REWRITE_FOCUS["shapekc"] = "\n\nIn this rewrite, spend most of your effort on items 1 and 2: pose, silhouette and proportions, and add any major part that is missing. At the same time keep every part's color and material matching the target: keep colors that already match exactly, and correct any color, metal or transparency that plainly differs from the target."
-
-
-# sfx: the end side check (pipeline.side_fix): the judge's side views of the chosen module against its own front-left view
-SIDE_SYSTEM = "You check whether one 3D model is still a solid object from the side, the back, and the top. Reply with JSON only."
-
-SIDE_USER = """The first image is the reference photo. The second image is this one 3D model from slightly left of the front, on white. The next four images are that same model, in this order: the right side, the back, the left side, and directly above.
-
-Compare each of those four views with the front view of the same model. Mark a view garbage only when one of these is clearly true:
-- it is paper-thin, flat, or empty in a way that cannot be a solid version of the front
-- the object is missing, cut away, or replaced by a box, wall, floor, or other unrelated geometry
-- it shows a completely different object from the front
-
-Mark it ok when the silhouette changes only because of the camera, when the back shows an interior the front hides, when a hidden side has less detail, or when a long or flat object looks thin from the side. A different camera angle is not an error.
-
-Return one entry for each view, in order."""
-
-SIDE_SCHEMA = {"format": {"type": "json_schema", "name": "side_check", "strict": True, "schema": {
-    "type": "object", "additionalProperties": False, "required": ["views"],
-    "properties": {"views": {"type": "array", "items": {
-        "type": "object", "additionalProperties": False, "required": ["view", "verdict", "reason"],
-        "properties": {
-            "view": {"type": "string", "enum": ["right", "back", "left", "top"]},
-            "verdict": {"type": "string", "enum": ["ok", "garbage"]},
-            "reason": {"type": "string"},
-        },
-    }}}}}}
-
-_SIDE_NAME = {"right": "the right side", "back": "the back", "left": "the left side", "top": "directly above"}
-
-
-def side_fix_note(faults: list[tuple[str, str]]) -> str:
-    """sfx: the patch request's note (focus slot) for the views the side check marked garbage."""
-    lines = [f"- {_SIDE_NAME.get(view, view)}: {reason or 'it does not show a solid version of the front'}"
-             for view, reason in faults]
-    return ("\n\nThe right side, the back, the left side, and the top of this module were rendered and checked against "
-            "its own front-left view. These views are wrong and must be rebuilt:\n" + "\n".join(lines) + "\n"
-            "Build the solid sides, back, and top that the front view and the photo imply. Do not add a floor, wall, "
-            "box, or backdrop. Do not change the front silhouette, the pose, the colors, or the materials. The last four "
-            "images of this request are the right side, the back, the left side, and the top, in that order.")
