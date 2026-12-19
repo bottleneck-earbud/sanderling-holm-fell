@@ -1,4 +1,4 @@
-
+"""Treat the two cameras at the same elevation as a single averaged observation."""
 import json
 from decimal import Decimal
 
