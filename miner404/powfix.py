@@ -1,4 +1,10 @@
-"""Handle unary operators preceding JavaScript exponentiation."""
+
+
+
+
+
+
+
 from __future__ import annotations
 
 import re
@@ -14,7 +20,7 @@ _OPEN = {"(": ")", "[": "]", "{": "}", "?.(": ")", "?.[": "]"}
 
 
 def _tokens(src: str) -> list[tuple[str, int, int]] | None:
-    """(kind, start, end) for every token; None when the source cannot be scanned (left unchanged)."""
+
     out: list[tuple[str, int, int]] = []
     i, n = 0, len(src)
     braces: list[str] = []
@@ -129,7 +135,7 @@ def _tokens(src: str) -> list[tuple[str, int, int]] | None:
 
 
 def _match_back(toks, src, k):
-    """Index of the bracket opening the closing bracket at k, or None."""
+
     close = src[toks[k][1]:toks[k][2]]
     depth = 0
     for j in range(k, -1, -1):
@@ -158,7 +164,7 @@ def _match_fwd(toks, src, k):
 
 
 def _operand_start(toks, src, k):
-    """First token of the postfix chain that ends at token k (the left side of `**`), or None."""
+
     j = k
     while True:
         kind, s, e = toks[j]
@@ -193,7 +199,7 @@ def _operand_start(toks, src, k):
 
 
 def _operand_end(toks, src, k):
-    """Last token of the right side of `**` starting at token k: unary prefixes, a postfix chain, further `**`."""
+
     j = k
     while j < len(toks) and (src[toks[j][1]:toks[j][2]] in ("-", "+", "!", "~") or
                              (toks[j][0] == "word" and src[toks[j][1]:toks[j][2]] in _UNARY_WORDS)):
@@ -228,7 +234,7 @@ def _operand_end(toks, src, k):
 
 
 def _unary_before(toks, src, j):
-    """True when token j - 1 is a unary operator applied to the operand starting at token j."""
+
     if j == 0:
         return False
     kind, s, e = toks[j - 1]
@@ -251,7 +257,7 @@ def _unary_before(toks, src, j):
 
 
 def fix_unary_pow(src: str) -> str:
-    """The source with every `<unary> a ** b` written as `<unary> (a ** b)`; unchanged when nothing applies or on doubt."""
+
     for _ in range(50):
         toks = _tokens(src)
         if toks is None:
